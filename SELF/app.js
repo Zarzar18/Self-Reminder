@@ -1,5 +1,5 @@
 const API_URL = "https://script.google.com/macros/s/AKfycbxb05_9QB6QEdk0Sl-rEACBMQwpzk2ybQHWEEBE8NiyLuD2Eod3SiDDG-PGyGF82SBs/exec"; // isi dengan alamat API KPP milikmu
-const FUEL_URL = "https://zarzar18.github.io/fuel-kpp/kupon-fuel.html";   // isi dengan alamat Fuel KPP milikmu
+const FUEL_URL = "https://zarzar18.github.io/fuel-kpp/kupon-fuel.html";   // isi dengan alamat Fuel KPP milikm
 const CSR_URL = "https://script.google.com/macros/s/AKfycbzv9a30O4NwDMeuHlMXWeU48SSZ-PT7cPbkD6HS6cxs8HNGxAccSyt_wY3HMq8MtBZyVg/exec"; // isi dengan alamat CSR KPP milikmu
 
 const $ = (s, r = document) => r.querySelector(s);
