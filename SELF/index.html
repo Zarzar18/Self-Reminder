@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Self Reminder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<section id="login">
+  <form id="loginForm" autocomplete="on">
+    <h1>Self Reminder</h1>
+    <p class="muted">Masuk untuk membuka jadwal, absen, dan pengingat.</p>
+    <label>Username <input name="username" autocomplete="username" required></label>
+    <label>Kata sandi <input name="password" type="password" autocomplete="current-password" required></label>
+    <p id="loginErr" class="err" role="alert"></p>
+    <button class="btn primary" type="submit">Masuk</button>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <aside id="side">
+    <div class="brand">Self Reminder</div>
+    <nav>
+      <a href="#dashboard" data-page="dashboard">Dashboard</a>
+      <a href="#jadwal" data-page="jadwal">Jadwal &amp; Absen</a>
+      <a href="#pengingat" data-page="pengingat">Pengingat</a>
+      <a href="#personil" data-page="personil">Personil</a>
+      <a id="lnkFuel" href="#" target="_blank" rel="noopener">Fuel</a>
+      <a id="lnkCsr" href="#" target="_blank" rel="noopener">CSR Online</a>
+    </nav>
+    <button id="btnLogout" class="btn ghost">Keluar</button>
+  </aside>
+
+  <main>
+    <section id="p-dashboard" class="page">
+      <h2>Dashboard</h2>
+      <div class="grid">
+        <div class="card"><span class="muted">Total personil</span><strong id="stTotal">0</strong></div>
+        <div class="card"><span class="muted">Pagi terus</span><strong id="stPagi">0</strong></div>
+        <div class="card"><span class="muted">Seminggu pagi, seminggu malam</span><strong id="stMinggu">0</strong></div>
+        <div class="card"><span class="muted">3 pagi, 3 malam</span><strong id="stTiga">0</strong></div>
+      </div>
+      <div class="card wide">
+        <h3 id="offTitle">Off hari ini</h3>
+        <p id="offList" class="muted">Memuat...</p>
+      </div>
+      <div class="grid2">
+        <div class="card"><h3>Dinas hari ini</h3><div id="hariIni" class="muted">Memuat...</div></div>
+        <div class="card"><h3>Cuti terakhir</h3><ul id="cutiList" class="plain"></ul></div>
+        <div class="card"><h3>Pengingat terdekat</h3><ul id="pengDash" class="plain"></ul></div>
+      </div>
+    </section>
+
+    <section id="p-personil" class="page" hidden>
+      <div class="bar">
+        <h2>Personil</h2>
+        <input id="cari" type="search" placeholder="Cari nama, No. ID, atau jabatan">
+        <button id="btnTambah" class="btn primary">Tambah personil</button>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>No</th><th>Nama</th><th>No. ID</th><th>Jabatan</th><th>Hari off</th><th>Pola jadwal</th><th></th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <p id="kosong" class="muted" hidden>Belum ada personil yang cocok. Klik "Tambah personil" untuk menambah.</p>
+    </section>
+    <section id="p-jadwal" class="page" hidden>
+      <div class="bar">
+        <h2>Jadwal &amp; Absen</h2>
+        <button class="btn ghost" id="jPrev">&larr;</button>
+        <strong id="jLabel"></strong>
+        <button class="btn ghost" id="jNext">&rarr;</button>
+        <span id="jDirty" class="tag" hidden>Belum disimpan</span>
+        <button class="btn" id="jTambah">Tambah personil</button>
+        <button class="btn ghost" id="jReset">Reset ke default</button>
+        <button class="btn primary" id="jSimpan">Simpan</button>
+        <button class="btn" id="jExport">Ekspor Excel</button>
+      </div>
+      <p id="jHasil" class="muted" hidden></p>
+      <div class="tablewrap jwrap"><table id="jTable"></table></div>
+      <p class="muted legend">P pagi, M malam, X off, C cuti, I izin, SK sakit, TK tanpa keterangan. Hari off tetap terkunci.</p>
+    </section>
+
+    <section id="p-pengingat" class="page" hidden>
+      <div class="bar"><h2>Pengingat</h2><button id="pgTambah" class="btn primary">Tambah pengingat</button></div>
+      <div id="pgList" class="pglist"></div>
+    </section>
+  </main>
+</div>
+
+<dialog id="dlgForm">
+  <form id="personilForm" method="dialog">
+    <h3 id="formTitle">Tambah personil</h3>
+    <label>Nama <input name="nama" required maxlength="100"></label>
+    <label>No. ID <input name="noId" required maxlength="50"></label>
+    <label>Jabatan
+      <select name="jabatan"><option>KORLAP</option><option>ADMIN</option><option>FIO</option><option>DANRU 1</option><option>DANRU 2</option><option>SEKWAN</option><option>SO</option></select>
+    </label>
+    <label>Hari off tetap
+      <select name="hariOff"><option>Senin</option><option>Selasa</option><option>Rabu</option><option>Kamis</option><option>Jumat</option><option>Sabtu</option><option>Minggu</option></select>
+    </label>
+    <label>Pola jadwal default
+      <select name="pola">
+        <option value="3P3M">3 pagi, 3 malam</option>
+        <option value="MINGGUAN">Seminggu pagi, seminggu malam</option>
+        <option value="PAGI">Pagi terus</option>
+      </select>
+    </label>
+    <p id="formErr" class="err" role="alert"></p>
+    <div class="actions">
+      <button type="button" class="btn ghost" data-close>Batal</button>
+      <button type="submit" class="btn primary" id="btnSimpan">Simpan</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgDel">
+  <form method="dialog">
+    <h3>Hapus personil?</h3>
+    <p id="delText" class="muted"></p>
+    <div class="actions">
+      <button type="button" class="btn ghost" data-close>Batal</button>
+      <button type="button" class="btn danger" id="btnHapus">Hapus</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgPeng">
+  <form id="pengForm" method="dialog">
+    <h3 id="pgTitle">Tambah pengingat</h3>
+    <label>Judul <input name="judul" required maxlength="150"></label>
+    <label>Kategori <select name="kategori"><option>Dana</option><option>CSR</option><option>Security</option><option>Lainnya</option></select></label>
+    <label>Tanggal (jatuh tempo berikutnya) <input name="tanggal" type="date" required></label>
+    <label>Pengulangan
+      <select name="ulang">
+        <option value="NONE">Tidak berulang</option>
+        <option value="WEEKLY">Mingguan</option>
+        <option value="MONTHLY">Bulanan (tanggal yang sama)</option>
+        <option value="MONTHEND">Bulanan (akhir bulan)</option>
+      </select>
+    </label>
+    <label>Catatan <input name="catatan" maxlength="300"></label>
+    <p id="pgErr" class="err" role="alert"></p>
+    <div class="actions"><button type="button" class="btn ghost" data-close>Batal</button><button type="submit" class="btn primary" id="pgSimpan">Simpan</button></div>
+  </form>
+</dialog>
+
+<div id="toasts" aria-live="polite"></div>
+<script src="app.js"></script>
+<script src="modul.js"></script>
+</body>
+</html>
