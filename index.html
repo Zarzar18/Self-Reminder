@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Self Reminder</title>
+  <link rel="icon" href="assets/images/favicon.ico">
+  <script>document.documentElement.dataset.theme = localStorage.getItem("sr_tema") || "dark";</script>
+  <link rel="stylesheet" href="assets/libs/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="assets/libs/bootstrap-icons/bootstrap-icons.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/tema.css">
+  <style>.avatar-i{width:36px;height:36px;border-radius:50%;background:var(--grad);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div class="login-wrapper" id="login">
+  <div class="login-bg-shape login-bg-shape-1"></div>
+  <div class="login-bg-shape login-bg-shape-2"></div>
+  <div class="login-card">
+    <div class="login-brand"><i class="bi bi-asterisk"></i><span>Self Reminder</span></div>
+    <p class="login-subtitle">Masuk untuk membuka jadwal, absen, dan pengingat</p>
+    <form id="loginForm" autocomplete="on">
+      <div class="login-form-group">
+        <label for="inUser" class="login-form-label">Username</label>
+        <div class="login-input-group"><i class="bi bi-person input-icon"></i>
+          <input id="inUser" name="username" class="login-input" autocomplete="username" required></div>
+      </div>
+      <div class="login-form-group">
+        <label for="inPass" class="login-form-label">Kata sandi</label>
+        <div class="login-input-group"><i class="bi bi-shield-lock input-icon"></i>
+          <input id="inPass" name="password" type="password" class="login-input login-input-password" autocomplete="current-password" required>
+          <button type="button" class="password-toggle-btn" id="togglePass" aria-label="Tampilkan kata sandi"><i class="bi bi-eye"></i></button></div>
+      </div>
+      <p id="loginErr" class="err" role="alert"></p>
+      <button type="submit" class="btn-login" id="btnMasuk"><span>Masuk</span><i class="bi bi-arrow-right"></i></button>
+    </form>
+  </div>
+</div>
+
+<!-- ============ APLIKASI ============ -->
+<div id="app" hidden>
+  <div class="sidebar-wrapper" id="sidebar">
+    <a href="#dashboard" class="sidebar-brand"><i class="bi bi-asterisk"></i><span>Self Reminder</span></a>
+    <div class="flex-grow-1 overflow-y-auto">
+      <div class="sidebar-menu-section">
+        <div class="sidebar-menu-title">Menu</div>
+        <ul class="sidebar-menu-list">
+          <li class="sidebar-menu-item"><a href="#dashboard" class="sidebar-menu-link" data-page="dashboard"><i class="bi bi-grid-fill"></i><span>Dashboard</span></a></li>
+          <li class="sidebar-menu-item"><a href="#jadwal" class="sidebar-menu-link" data-page="jadwal"><i class="bi bi-calendar3-week"></i><span>Jadwal &amp; Absen</span></a></li>
+          <li class="sidebar-menu-item"><a href="#pengingat" class="sidebar-menu-link" data-page="pengingat"><i class="bi bi-bell"></i><span>Pengingat</span></a></li>
+          <li class="sidebar-menu-item"><a href="#personil" class="sidebar-menu-link" data-page="personil"><i class="bi bi-people"></i><span>Personil</span></a></li>
+        </ul>
+      </div>
+      <div class="sidebar-menu-section">
+        <div class="sidebar-menu-title">Aplikasi lain</div>
+        <ul class="sidebar-menu-list">
+          <li class="sidebar-menu-item"><a id="lnkFuel" href="#" target="_blank" rel="noopener" class="sidebar-menu-link"><i class="bi bi-fuel-pump"></i><span>Fuel</span></a></li>
+          <li class="sidebar-menu-item"><a id="lnkCsr" href="#" target="_blank" rel="noopener" class="sidebar-menu-link"><i class="bi bi-journal-text"></i><span>CSR Online</span></a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="sidebar-menu-section">
+      <ul class="sidebar-menu-list">
+        <li class="sidebar-menu-item"><a href="#" id="btnLogout" class="sidebar-menu-link"><i class="bi bi-box-arrow-right"></i><span>Keluar</span></a></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="main-wrapper">
+    <header class="navbar-custom">
+      <div class="navbar-left">
+        <button class="sidebar-toggle-btn" type="button" aria-label="Buka menu"><i class="bi bi-list"></i></button>
+      </div>
+      <div class="navbar-search-wrapper">
+        <input type="search" class="navbar-search-input" id="cariTop" placeholder="Cari personil (nama, No. ID, jabatan)">
+        <button class="navbar-search-btn" type="button" aria-label="Cari"><i class="bi bi-search"></i></button>
+      </div>
+      <div class="navbar-actions">
+        <button class="navbar-action-btn me-1" id="btnTema" type="button" aria-label="Ganti tema"><i class="bi bi-sun"></i></button>
+        <div class="dropdown">
+          <button class="navbar-action-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="Pengingat">
+            <i class="bi bi-bell"></i><span class="navbar-action-badge" id="bellBadge" hidden></span>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end dropdown-menu-notification p-0">
+            <div class="notification-header"><h6 class="notification-title">Pengingat</h6></div>
+            <div class="notification-list" id="bellList"></div>
+            <a href="#pengingat" class="notification-footer">Lihat semua pengingat</a>
+          </div>
+        </div>
+        <div class="dropdown ms-2">
+          <button class="navbar-profile-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="avatar-i" id="avatarI">N</span>
+            <span class="navbar-profile-name d-none d-md-inline" id="namaUser">Admin</span>
+            <i class="bi bi-chevron-down navbar-profile-caret"></i>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end dropdown-menu-profile">
+            <li><a class="dropdown-item text-danger" href="#" id="btnLogout2"><i class="bi bi-box-arrow-right"></i> Keluar</a></li>
+          </ul>
+        </div>
+      </div>
+    </header>
+
+    <!-- DASHBOARD -->
+    <section id="p-dashboard" class="page">
+      <div class="hero mb-4">
+        <div style="position:relative;z-index:1">
+          <h2 id="sapaan">Selamat datang</h2>
+          <p id="subSapaan">Ringkasan dinas hari ini.</p>
+        </div>
+        <div class="hero-stats">
+          <div class="hs"><b id="hsPagi">0</b><span>Dinas pagi</span></div>
+          <div class="hs"><b id="hsMalam">0</b><span>Dinas malam</span></div>
+          <div class="hs"><b id="hsOff">0</b><span>Off hari ini</span></div>
+        </div>
+      </div>
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3"><div class="box kpi"><div class="ic"><i class="bi bi-people-fill"></i></div><div><small>Total personil</small><strong id="stTotal">0</strong></div></div></div>
+        <div class="col-6 col-xl-3"><div class="box kpi"><div class="ic"><i class="bi bi-sun-fill"></i></div><div><small>Pagi terus</small><strong id="stPagi">0</strong></div></div></div>
+        <div class="col-6 col-xl-3"><div class="box kpi"><div class="ic"><i class="bi bi-arrow-repeat"></i></div><div><small>Seminggu pagi, seminggu malam</small><strong id="stMinggu">0</strong></div></div></div>
+        <div class="col-6 col-xl-3"><div class="box kpi"><div class="ic"><i class="bi bi-moon-stars-fill"></i></div><div><small>3 pagi, 3 malam</small><strong id="stTiga">0</strong></div></div></div>
+      </div>
+      <div class="row g-3 mb-4">
+        <div class="col-12"><div class="box"><h3>Jumlah dinas per tanggal <span class="muted" id="grafikPeriode" style="font-weight:500;font-size:13px"></span></h3><div id="grafik"></div></div></div>
+      </div>
+      <div class="row g-3">
+        <div class="col-lg-4"><div class="box"><h3>Dinas hari ini</h3><div id="hariIni" class="muted">Memuat...</div></div></div>
+        <div class="col-lg-4"><div class="box"><h3>Cuti terakhir</h3><ul id="cutiList" class="plain"></ul></div></div>
+        <div class="col-lg-4"><div class="box"><h3>Pengingat terdekat</h3><ul id="pengDash" class="plain"></ul></div></div>
+      </div>
+    </section>
+
+    <!-- JADWAL & ABSEN -->
+    <section id="p-jadwal" class="page" hidden>
+      <div class="page-header"><div><h1 class="page-title">Jadwal &amp; Absen</h1><p class="page-subtitle">Isi kode per hari, rekap dihitung otomatis seperti di Excel.</p></div></div>
+      <div class="jbar">
+        <button class="btn-soft" id="jPrev" aria-label="Periode sebelumnya"><i class="bi bi-chevron-left"></i></button>
+        <strong id="jLabel"></strong>
+        <button class="btn-soft" id="jNext" aria-label="Periode berikutnya"><i class="bi bi-chevron-right"></i></button>
+        <span id="jDirty" class="tag" hidden>Belum disimpan</span>
+        <span class="ms-auto"></span>
+        <button class="btn-soft" id="jTambah"><i class="bi bi-person-plus"></i> Tambah personil</button>
+        <button class="btn-soft" id="jReset"><i class="bi bi-arrow-counterclockwise"></i> Reset ke default</button>
+        <button class="btn-custom btn-custom-primary btn-custom-sm" id="jSimpan">Simpan</button>
+        <button class="btn-custom btn-custom-light btn-custom-sm" id="jExport"><i class="bi bi-file-earmark-excel"></i> Ekspor Excel</button>
+      </div>
+      <p id="jHasil" class="muted" hidden></p>
+      <div class="jwrap"><table id="jTable"></table></div>
+      <p class="muted legend">P pagi, M malam, X off, C cuti, I izin, SK sakit, TK tanpa keterangan. Hari off tetap terkunci.</p>
+    </section>
+
+    <!-- PENGINGAT -->
+    <section id="p-pengingat" class="page" hidden>
+      <div class="page-header">
+        <div><h1 class="page-title">Pengingat</h1><p class="page-subtitle">Pekerjaan yang perlu diingat, termasuk yang berulang tiap minggu atau bulan.</p></div>
+        <button id="pgTambah" class="btn-custom btn-custom-primary"><i class="bi bi-plus-lg"></i> Tambah pengingat</button>
+      </div>
+      <div id="pgList" class="pglist"></div>
+    </section>
+
+    <!-- PERSONIL -->
+    <section id="p-personil" class="page" hidden>
+      <div class="page-header">
+        <div><h1 class="page-title">Personil</h1><p class="page-subtitle">Data personil, hari off tetap, dan pola jadwal default.</p></div>
+        <button id="btnTambah" class="btn-custom btn-custom-primary"><i class="bi bi-person-plus"></i> Tambah personil</button>
+      </div>
+      <div class="table-card-custom">
+        <div class="table-header-control">
+          <div class="table-search-box"><i class="bi bi-search table-search-icon"></i><input id="cari" type="search" class="table-search-input" placeholder="Cari nama, No. ID, atau jabatan"></div>
+        </div>
+        <div class="table-responsive">
+          <table class="table-custom">
+            <thead><tr><th>No</th><th>Nama</th><th>No. ID</th><th>Jabatan</th><th>Hari off</th><th>Pola jadwal</th><th class="text-center">Aksi</th></tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+        <p id="kosong" class="muted p-3 m-0" hidden>Belum ada personil yang cocok.</p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- ============ DIALOG ============ -->
+<dialog id="dlgForm">
+  <form id="personilForm" method="dialog">
+    <h3 id="formTitle">Tambah personil</h3>
+    <label>Nama <input name="nama" required maxlength="100"></label>
+    <label>No. ID <input name="noId" required maxlength="50"></label>
+    <label>Jabatan
+      <select name="jabatan"><option>KORLAP</option><option>ADMIN</option><option>FIO</option><option>DANRU 1</option><option>DANRU 2</option><option>SEKWAN</option><option>SO</option></select>
+    </label>
+    <label>Hari off tetap
+      <select name="hariOff"><option>Senin</option><option>Selasa</option><option>Rabu</option><option>Kamis</option><option>Jumat</option><option>Sabtu</option><option>Minggu</option></select>
+    </label>
+    <label>Pola jadwal default
+      <select name="pola"><option value="3P3M">3 pagi, 3 malam</option><option value="MINGGUAN">Seminggu pagi, seminggu malam</option><option value="PAGI">Pagi terus</option></select>
+    </label>
+    <p id="formErr" class="err" role="alert"></p>
+    <div class="actions">
+      <button type="button" class="btn-custom btn-custom-light btn-custom-sm" data-close>Batal</button>
+      <button type="submit" class="btn-custom btn-custom-primary btn-custom-sm" id="btnSimpan">Simpan</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgDel">
+  <form method="dialog">
+    <h3>Hapus personil?</h3>
+    <p id="delText" class="muted mt-2"></p>
+    <div class="actions">
+      <button type="button" class="btn-custom btn-custom-light btn-custom-sm" data-close>Batal</button>
+      <button type="button" class="btn-custom btn-custom-danger btn-custom-sm" id="btnHapus">Hapus</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgPeng">
+  <form id="pengForm" method="dialog">
+    <h3 id="pgTitle">Tambah pengingat</h3>
+    <label>Judul <input name="judul" required maxlength="150"></label>
+    <label>Kategori <select name="kategori"><option>Dana</option><option>CSR</option><option>Security</option><option>Lainnya</option></select></label>
+    <label>Tanggal (jatuh tempo berikutnya) <input name="tanggal" type="date" required></label>
+    <label>Pengulangan
+      <select name="ulang">
+        <option value="NONE">Tidak berulang</option><option value="WEEKLY">Mingguan</option>
+        <option value="MONTHLY">Bulanan (tanggal yang sama)</option><option value="MONTHEND">Bulanan (akhir bulan)</option>
+      </select>
+    </label>
+    <label>Catatan <input name="catatan" maxlength="300"></label>
+    <p id="pgErr" class="err" role="alert"></p>
+    <div class="actions">
+      <button type="button" class="btn-custom btn-custom-light btn-custom-sm" data-close>Batal</button>
+      <button type="submit" class="btn-custom btn-custom-primary btn-custom-sm" id="pgSimpan">Simpan</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toasts" aria-live="polite"></div>
+
+<script src="assets/libs/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script src="assets/libs/apexcharts/apexcharts.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script src="modul.js"></script>
+</body>
+</html>
