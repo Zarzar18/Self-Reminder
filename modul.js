@@ -4,24 +4,39 @@ const ULANG = { NONE: "Tidak berulang", WEEKLY: "Mingguan", MONTHLY: "Bulanan (t
 const tglIndo = s => s ? new Date(s + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "";
 
 /* ================= DASHBOARD ================= */
+const hariIniISO = () => new Date().toLocaleDateString("sv-SE");
 let chart = null, gTerakhir = null;
 loaders.dashboard = async () => {
-  const [h, g] = await Promise.all([api("home.get"), api("jadwal.get", {})]);
-  const isi = a => a.length ? a.join(", ") : "-";
+  const [h, g, ps] = await Promise.all([
+    api("home.get"), api("jadwal.get", {}),
+    api("posisi.get", { tanggal: hariIniISO() }).catch(() => null)   // posisi jaga: kosong bila belum dipasang
+  ]);
   // Hanya DANRU 1 sampai SO terakhir (tanpa KORLAP, ADMIN, FIO), mengikuti urutan daftar personil
   const urut = g.grid.filter(p => !EXCL.includes(p.jabatan));
   const idx = g.dates.findIndex(d => d.iso === h.tanggal);
-  const hariIni = { P: [], M: [], X: [], C: [], L: [] };
-  if (idx >= 0) urut.forEach(p => hariIni[["P", "M", "X", "C"].includes(p.codes[idx]) ? p.codes[idx] : "L"].push(p.nama));
-  const terakhir = Object.fromEntries(h.cuti.map(c => [c.nama, c.terakhir]));
-  $("#hsPagi").textContent = hariIni.P.length;
-  $("#hsMalam").textContent = hariIni.M.length;
-  $("#hsOff").textContent = hariIni.X.length;
+  const kode = p => idx >= 0 ? p.codes[idx] : "";
+  const pos = {};
+  if (ps) ["P", "M"].forEach(sf => ps.shifts[sf].items.forEach(i => pos[i.noId] = i.pos));
+  const dengan_ = k => urut.filter(p => kode(p) === k);
+
+  $("#hsPagi").textContent = dengan_("P").length;
+  $("#hsMalam").textContent = dengan_("M").length;
+  $("#hsOff").textContent = dengan_("X").length;
   $("#sapaan").textContent = salam() + ", " + namaTampil();
   $("#subSapaan").textContent = new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  $("#hariIni").innerHTML = [["P", "Pagi"], ["M", "Malam"], ["X", "Off"], ["C", "Cuti"], ["L", "Izin / sakit / TK"]]
-    .filter(([k]) => k !== "L" || hariIni.L.length)
-    .map(([k, l]) => `<p><b>${l} (${hariIni[k].length})</b><br>${esc(isi(hariIni[k]))}</p>`).join("");
+
+  const kolom = (k, judul, ikon, kls) => {
+    const a = dengan_(k);
+    return `<div class="shift ${kls}"><div class="shift-h"><i class="bi ${ikon}"></i>${judul}<span class="cnt">${a.length}</span></div>` +
+      (a.map(p => `<div class="srow"><span class="av">${esc(p.nama.charAt(0))}</span><span class="nm">${esc(p.nama)}<small>${esc(p.jabatan)}</small></span>${pos[p.noId] ? `<span class="pos-b">${esc(pos[p.noId])}</span>` : ""}</div>`).join("") || '<p class="muted m-0">Tidak ada.</p>') + "</div>";
+  };
+  const chip = (k, judul, wajib) => { const a = dengan_(k).map(p => p.nama); return (a.length || wajib) ? `<div class="chip"><b>${judul} (${a.length})</b>${esc(a.join(", ") || "-")}</div>` : ""; };
+  const lain = urut.filter(p => kode(p) && !["P", "M", "X", "C"].includes(kode(p))).map(p => `${p.nama} (${kode(p)})`);
+  $("#hariIni").innerHTML = `<div class="shift-cols">${kolom("P", "Pagi", "bi-sun-fill", "pagi")}${kolom("M", "Malam", "bi-moon-stars-fill", "malam")}</div>` +
+    `<div class="chips">${chip("X", "Off", true)}${chip("C", "Cuti", true)}${lain.length ? `<div class="chip"><b>Izin / sakit / TK (${lain.length})</b>${esc(lain.join(", "))}</div>` : ""}</div>`;
+
+  // Cuti terakhir: semua personil DANRU 1 sampai SO terakhir, urut seperti daftar
+  const terakhir = Object.fromEntries(h.cuti.map(c => [c.nama, c.terakhir]));
   $("#cutiList").innerHTML = urut.map(p => `<li><span>${esc(p.nama)} <small class="muted">${esc(p.jabatan)}</small></span><span class="muted">${terakhir[p.nama] ? tglIndo(terakhir[p.nama]) : "belum tercatat"}</span></li>`).join("");
   $("#pengDash").innerHTML = h.pengingat.length
     ? h.pengingat.map(p => `<li class="${p.tanggal < h.tanggal ? "late" : ""}">${esc(p.judul)} <span>${tglIndo(p.tanggal)}</span></li>`).join("")
@@ -123,61 +138,6 @@ $("#jExport").addEventListener("click", async () => {
   } catch (ex) { toast(ex.message, true); }
 });
 
-/* ================= PENGINGAT ================= */
-let PG = [], pgId = null;
-const pForm = $("#pengForm");
-
-loaders.pengingat = async () => { PG = await api("pengingat.list"); gambarPeng(); };
-
-function gambarPeng() {
-  const hari = new Date().toLocaleDateString("sv-SE"); // yyyy-mm-dd menurut jam perangkat
-  $("#pgList").innerHTML = PG.length ? PG.map(p => {
-    const telat = p.status === "TODO" && p.tanggal < hari, selesai = p.status === "DONE";
-    return `<div class="pg ${telat ? "late" : ""} ${selesai ? "done" : ""}">
-      <div class="info"><b>${esc(p.judul)}</b><small>${esc(p.kategori)} &middot; ${tglIndo(p.tanggal)}${telat ? " (lewat tenggat)" : ""} &middot; ${ULANG[p.ulang] || ""}</small>${p.catatan ? `<small>${esc(p.catatan)}</small>` : ""}</div>
-      ${selesai ? '<span class="tag">Selesai</span>' : `<button class="btn-soft" data-a="done" data-id="${esc(p.id)}">Selesai</button>`}
-      <button class="btn-soft" data-a="edit" data-id="${esc(p.id)}">Ubah</button>
-      <button class="btn-soft hapus" data-a="del" data-id="${esc(p.id)}">Hapus</button></div>`;
-  }).join("") : '<p class="muted">Belum ada pengingat. Klik "Tambah pengingat".</p>';
-  isiBel();
-}
-
-function bukaPeng(p) {
-  pgId = p ? p.id : null;
-  $("#pgTitle").textContent = p ? "Ubah pengingat" : "Tambah pengingat";
-  $("#pgErr").textContent = "";
-  pForm.judul.value = p?.judul ?? ""; pForm.kategori.value = p?.kategori ?? "Dana";
-  pForm.tanggal.value = p?.tanggal ?? new Date().toLocaleDateString("sv-SE");
-  pForm.ulang.value = p?.ulang ?? "NONE"; pForm.catatan.value = p?.catatan ?? "";
-  $("#dlgPeng").showModal(); pForm.judul.focus();
-}
-$("#pgTambah").addEventListener("click", () => bukaPeng(null));
-
-pForm.addEventListener("submit", async e => {
-  e.preventDefault();
-  const data = { id: pgId, judul: pForm.judul.value, kategori: pForm.kategori.value, tanggal: pForm.tanggal.value, ulang: pForm.ulang.value, catatan: pForm.catatan.value };
-  try {
-    PG = await dengan($("#pgSimpan"), "Menyimpan...", () => api("pengingat.save", { data }));
-    gambarPeng(); $("#dlgPeng").close(); toast("Pengingat tersimpan");
-  } catch (ex) { $("#pgErr").textContent = ex.message; }
-});
-
-$("#pgList").addEventListener("click", async e => {
-  const b = e.target.closest("button[data-a]"); if (!b) return;
-  const id = b.dataset.id, p = PG.find(x => x.id === id);
-  try {
-    if (b.dataset.a === "edit") return bukaPeng(p);
-    if (b.dataset.a === "del") {
-      if (!confirm(`Hapus pengingat "${p.judul}"?`)) return;
-      PG = await api("pengingat.delete", { id }); toast("Pengingat dihapus");
-    } else {
-      PG = await dengan(b, "...", () => api("pengingat.done", { id }));
-      toast(p.ulang === "NONE" ? "Ditandai selesai" : "Selesai. Jadwal berikutnya: " + tglIndo(PG.find(x => x.id === id).tanggal));
-    }
-    gambarPeng();
-  } catch (ex) { toast(ex.message, true); }
-});
-
 /* ===== CRUD personil & reset dari halaman Jadwal ===== */
 async function siapUbahPersonil() { // simpan dulu jadwal yang belum tersimpan supaya tidak hilang saat tabel dimuat ulang
   if (!dirty) return true;
@@ -217,3 +177,86 @@ function isiBel() {
       <div class="notification-content"><p class="notification-text">${esc(p.judul)}</p><span class="notification-time">${tglIndo(p.tanggal)}${telat ? " &middot; lewat tenggat" : ""}</span></div></a>`;
   }).join("") : '<p class="muted p-3 m-0">Tidak ada pengingat dalam 7 hari ke depan.</p>';
 }
+
+/* ================= POSISI JAGA ================= */
+let PS = null, psTgl = hariIniISO(), posEdit = null;
+const geserHari = (iso, n) => { const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+
+loaders.posisi = async () => { $("#psTgl").value = psTgl; await muatPosisi(); };
+async function muatPosisi() { PS = await api("posisi.get", { tanggal: psTgl }); gambarPosisi(); }
+
+function gambarPosisi() {
+  // daftar pos
+  $("#posList").innerHTML = PS.pos.length ? PS.pos.map((p, i) => `<div class="pos-row"><span class="nm">${esc(p.nama)}<small>${p.kuota} orang</small></span>
+      <button class="btn-soft" data-pa="up" data-id="${esc(p.id)}" ${i === 0 ? "disabled" : ""} aria-label="Naikkan"><i class="bi bi-arrow-up"></i></button>
+      <button class="btn-soft" data-pa="down" data-id="${esc(p.id)}" ${i === PS.pos.length - 1 ? "disabled" : ""} aria-label="Turunkan"><i class="bi bi-arrow-down"></i></button>
+      <button class="btn-soft" data-pa="edit" data-id="${esc(p.id)}">Ubah</button>
+      <button class="btn-soft hapus" data-pa="del" data-id="${esc(p.id)}">Hapus</button></div>`).join("")
+    : '<p class="muted">Belum ada pos. Klik "Tambah pos" untuk mulai.</p>';
+
+  // kartu shift
+  const opsi = pid => `<option value="" ${pid === "" ? "selected" : ""}>- tanpa pos -</option>` +
+    PS.pos.map(p => `<option value="${esc(p.id)}" ${pid === p.id ? "selected" : ""}>${esc(p.nama)}</option>`).join("") +
+    `<option value="CAD" ${pid === "CAD" ? "selected" : ""}>Cadangan</option>`;
+  const urutPos = id => id === "CAD" ? 1000 : id === "" ? 2000 : PS.pos.findIndex(p => p.id === id);
+  $("#psShifts").innerHTML = [["P", "Pagi", "bi-sun-fill"], ["M", "Malam", "bi-moon-stars-fill"]].map(([sf, judul, ikon]) => {
+    const sh = PS.shifts[sf];
+    const baris = sh.items.slice().sort((a, b) => urutPos(a.posId) - urutPos(b.posId)).map(i =>
+      `<tr><td><b>${esc(i.nama)}</b><br><small class="muted">${esc(i.jabatan)}</small></td><td><select class="ps-sel" data-sf="${sf}" data-id="${esc(i.noId)}">${opsi(i.posId)}</select></td></tr>`).join("");
+    return `<div class="col-12 col-lg-6"><div class="box">
+      <div class="ps-head"><h3><i class="bi ${ikon}"></i>${judul} <span class="muted" style="font-size:13px;font-weight:500">${sh.items.length} orang</span></h3>
+        <span class="ps-state ${sh.terkunci ? "kunci" : ""}">${sh.terkunci ? "Terkunci" : "Otomatis"}</span>
+        <button class="btn-soft" data-lock="${sf}" data-k="${sh.terkunci ? 0 : 1}"><i class="bi ${sh.terkunci ? "bi-unlock" : "bi-lock"}"></i> ${sh.terkunci ? "Buka kunci" : "Kunci hari ini"}</button></div>
+      ${baris ? `<table class="table-custom"><thead><tr><th>Personil</th><th>Pos</th></tr></thead><tbody>${baris}</tbody></table>` : '<p class="muted m-0">Tidak ada yang dinas pada shift ini.</p>'}
+    </div></div>`;
+  }).join("");
+}
+
+$("#psShifts").addEventListener("change", async e => {
+  const s = e.target.closest("select.ps-sel"); if (!s) return;
+  try { PS = await api("posisi.set", { tanggal: psTgl, shift: s.dataset.sf, noId: s.dataset.id, posId: s.value }); gambarPosisi(); toast("Posisi diubah, shift ini otomatis terkunci"); }
+  catch (ex) { toast(ex.message, true); gambarPosisi(); }
+});
+$("#psShifts").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-lock]"); if (!b) return;
+  try {
+    PS = await dengan(b, "...", () => api("posisi.lock", { tanggal: psTgl, shift: b.dataset.lock, kunci: b.dataset.k === "1" }));
+    gambarPosisi(); toast(b.dataset.k === "1" ? "Penempatan dikunci" : "Kunci dibuka, kembali otomatis");
+  } catch (ex) { toast(ex.message, true); }
+});
+const pindahHari = async iso => { psTgl = iso; $("#psTgl").value = iso; await muatPosisi().catch(ex => toast(ex.message, true)); };
+$("#psPrev").addEventListener("click", () => pindahHari(geserHari(psTgl, -1)));
+$("#psNext").addEventListener("click", () => pindahHari(geserHari(psTgl, 1)));
+$("#psHariIni").addEventListener("click", () => pindahHari(hariIniISO()));
+$("#psTgl").addEventListener("change", e => { if (e.target.value) pindahHari(e.target.value); });
+
+/* --- CRUD daftar pos --- */
+const posForm = $("#posForm");
+function bukaPos(p) {
+  posEdit = p ? p.id : null;
+  $("#posTitle").textContent = p ? "Ubah pos" : "Tambah pos";
+  $("#posErr").textContent = "";
+  posForm.nama.value = p?.nama ?? ""; posForm.kuota.value = p?.kuota ?? 1;
+  $("#dlgPos").showModal(); posForm.nama.focus();
+}
+$("#posTambah").addEventListener("click", () => bukaPos(null));
+posForm.addEventListener("submit", async e => {
+  e.preventDefault();
+  try {
+    await dengan($("#posSimpan"), "Menyimpan...", () => api("pos.save", { data: { id: posEdit, nama: posForm.nama.value, kuota: posForm.kuota.value } }));
+    $("#dlgPos").close(); toast(posEdit ? "Pos diperbarui" : "Pos ditambahkan");
+    await muatPosisi();
+  } catch (ex) { $("#posErr").textContent = ex.message; }
+});
+$("#posList").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-pa]"); if (!b) return;
+  const p = PS.pos.find(x => x.id === b.dataset.id);
+  try {
+    if (b.dataset.pa === "edit") return bukaPos(p);
+    if (b.dataset.pa === "del") {
+      if (!confirm(`Hapus pos "${p.nama}"? Hari yang sudah dikunci dan memakai pos ini akan menjadi tanpa pos.`)) return;
+      await api("pos.delete", { id: p.id }); toast("Pos dihapus");
+    } else await api("pos.move", { id: p.id, arah: b.dataset.pa === "up" ? -1 : 1 });
+    await muatPosisi();
+  } catch (ex) { toast(ex.message, true); }
+});
