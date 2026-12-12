@@ -49,7 +49,9 @@
         <ul class="sidebar-menu-list">
           <li class="sidebar-menu-item"><a href="#dashboard" class="sidebar-menu-link" data-page="dashboard"><i class="bi bi-grid-fill"></i><span>Dashboard</span></a></li>
           <li class="sidebar-menu-item"><a href="#jadwal" class="sidebar-menu-link" data-page="jadwal"><i class="bi bi-calendar3-week"></i><span>Jadwal &amp; Absen</span></a></li>
-          <li class="sidebar-menu-item"><a href="#pengingat" class="sidebar-menu-link" data-page="pengingat"><i class="bi bi-bell"></i><span>Pengingat</span></a></li>
+          <li class="sidebar-menu-item"><a href="#posisi" class="sidebar-menu-link" data-page="posisi"><i class="bi bi-geo-alt"></i><span>Posisi Jaga</span></a></li>
+          <li class="sidebar-menu-item"><a href="#pengingat" class="sidebar-menu-link" data-page="pengingat"><i class="bi bi-calendar-week"></i><span>Calendar</span></a></li>
+          <li class="sidebar-menu-item"><a href="#task" class="sidebar-menu-link" data-page="task"><i class="bi bi-kanban"></i><span>Task Board</span></a></li>
           <li class="sidebar-menu-item"><a href="#personil" class="sidebar-menu-link" data-page="personil"><i class="bi bi-people"></i><span>Personil</span></a></li>
         </ul>
       </div>
@@ -125,9 +127,9 @@
         <div class="col-12"><div class="box"><h3>Jumlah dinas per tanggal <span class="muted" id="grafikPeriode" style="font-weight:500;font-size:13px"></span></h3><div id="grafik"></div></div></div>
       </div>
       <div class="row g-3">
-        <div class="col-lg-4"><div class="box"><h3>Dinas hari ini</h3><div id="hariIni" class="muted">Memuat...</div></div></div>
-        <div class="col-lg-4"><div class="box"><h3>Cuti terakhir</h3><ul id="cutiList" class="plain"></ul></div></div>
-        <div class="col-lg-4"><div class="box"><h3>Pengingat terdekat</h3><ul id="pengDash" class="plain"></ul></div></div>
+        <div class="col-12"><div class="box"><h3>Dinas hari ini</h3><div id="hariIni" class="muted">Memuat...</div></div></div>
+        <div class="col-lg-7"><div class="box"><h3>Cuti terakhir</h3><ul id="cutiList" class="plain"></ul></div></div>
+        <div class="col-lg-5"><div class="box"><h3>Pengingat terdekat</h3><ul id="pengDash" class="plain"></ul></div></div>
       </div>
     </section>
 
@@ -150,13 +152,58 @@
       <p class="muted legend">P pagi, M malam, X off, C cuti, I izin, SK sakit, TK tanpa keterangan. Hari off tetap terkunci.</p>
     </section>
 
-    <!-- PENGINGAT -->
-    <section id="p-pengingat" class="page" hidden>
-      <div class="page-header">
-        <div><h1 class="page-title">Pengingat</h1><p class="page-subtitle">Pekerjaan yang perlu diingat, termasuk yang berulang tiap minggu atau bulan.</p></div>
-        <button id="pgTambah" class="btn-custom btn-custom-primary"><i class="bi bi-plus-lg"></i> Tambah pengingat</button>
+    <!-- POSISI JAGA -->
+    <section id="p-posisi" class="page" hidden>
+      <div class="page-header"><div><h1 class="page-title">Posisi Jaga</h1><p class="page-subtitle">Berganti otomatis tiap hari untuk SO yang dinas. Kunci hari tertentu agar tidak berubah.</p></div></div>
+      <div class="jbar">
+        <button class="btn-soft" id="psPrev" aria-label="Hari sebelumnya"><i class="bi bi-chevron-left"></i></button>
+        <input type="date" id="psTgl" class="ps-date">
+        <button class="btn-soft" id="psNext" aria-label="Hari berikutnya"><i class="bi bi-chevron-right"></i></button>
+        <button class="btn-soft" id="psHariIni">Hari ini</button>
       </div>
-      <div id="pgList" class="pglist"></div>
+      <div class="row g-3">
+        <div class="col-xl-8"><div class="row g-3" id="psShifts"></div></div>
+        <div class="col-xl-4"><div class="box">
+          <div class="d-flex align-items-center justify-content-between mb-2"><h3 class="m-0">Daftar pos</h3><button id="posTambah" class="btn-custom btn-custom-primary btn-custom-sm"><i class="bi bi-plus-lg"></i> Tambah pos</button></div>
+          <p class="muted" style="font-size:13px">Urutan di sini adalah urutan putaran. Jumlah orang menentukan berapa tempat jaga di pos itu.</p>
+          <div id="posList"></div>
+        </div></div>
+      </div>
+    </section>
+
+    <!-- CALENDAR (pengingat) -->
+    <section id="p-pengingat" class="page" hidden>
+      <div class="row g-3">
+        <div class="col-xl-3">
+          <button id="evBaru" class="btn-custom btn-custom-primary w-100 mb-3"><i class="bi bi-plus-lg"></i> Create Event</button>
+          <div class="box mb-3">
+            <div class="d-flex align-items-center justify-content-between mb-2"><b id="miniTitle"></b>
+              <span><button class="btn-soft" id="miniPrev" aria-label="Previous month"><i class="bi bi-chevron-left"></i></button> <button class="btn-soft" id="miniNext" aria-label="Next month"><i class="bi bi-chevron-right"></i></button></span></div>
+            <div id="miniCal" class="mini"></div>
+          </div>
+          <div class="box mb-3"><h3>Categories</h3><div id="catList"></div></div>
+          <div class="box"><h3>Upcoming</h3><ul id="upList" class="plain"></ul></div>
+        </div>
+        <div class="col-xl-9"><div class="box">
+          <div class="cal-tool">
+            <button class="btn-soft" id="calPrev" aria-label="Previous"><i class="bi bi-chevron-left"></i></button>
+            <button class="btn-soft" id="calToday">Today</button>
+            <button class="btn-soft" id="calNext" aria-label="Next"><i class="bi bi-chevron-right"></i></button>
+            <h2 id="calTitle" class="cal-title"></h2>
+            <div class="seg ms-auto" id="calViews"><button data-v="day">Day</button><button data-v="week">Week</button><button data-v="month">Month</button></div>
+          </div>
+          <div id="calBody"></div>
+        </div></div>
+      </div>
+    </section>
+
+    <!-- TASK BOARD -->
+    <section id="p-task" class="page" hidden>
+      <div class="page-header">
+        <div><h1 class="page-title">Task Board</h1><p class="page-subtitle">Drag cards between columns. Tasks with a due date also appear on the calendar.</p></div>
+        <button id="taskBaru" class="btn-custom btn-custom-primary"><i class="bi bi-plus-lg"></i> Add Task</button>
+      </div>
+      <div class="kb" id="kb"></div>
     </section>
 
     <!-- PERSONIL -->
@@ -217,21 +264,62 @@
 
 <dialog id="dlgPeng">
   <form id="pengForm" method="dialog">
-    <h3 id="pgTitle">Tambah pengingat</h3>
-    <label>Judul <input name="judul" required maxlength="150"></label>
-    <label>Kategori <select name="kategori"><option>Dana</option><option>CSR</option><option>Security</option><option>Lainnya</option></select></label>
-    <label>Tanggal (jatuh tempo berikutnya) <input name="tanggal" type="date" required></label>
-    <label>Pengulangan
+    <h3 id="pgTitle">Create event</h3>
+    <label>Title <input name="judul" required maxlength="150"></label>
+    <label>Category <select name="kategori"><option value="Dana">Funds</option><option value="CSR">CSR</option><option value="Security">Security</option><option value="Lainnya">Other</option></select></label>
+    <label>Date <input name="tanggal" type="date" required></label>
+    <div class="row g-2">
+      <div class="col-6"><label>Start time <input name="mulai" type="time"></label></div>
+      <div class="col-6"><label>End time <input name="selesai" type="time"></label></div>
+    </div>
+    <label>Repeat
       <select name="ulang">
-        <option value="NONE">Tidak berulang</option><option value="WEEKLY">Mingguan</option>
-        <option value="MONTHLY">Bulanan (tanggal yang sama)</option><option value="MONTHEND">Bulanan (akhir bulan)</option>
+        <option value="NONE">Does not repeat</option><option value="WEEKLY">Weekly</option>
+        <option value="MONTHLY">Monthly (same date)</option><option value="MONTHEND">Monthly (last day)</option>
       </select>
     </label>
-    <label>Catatan <input name="catatan" maxlength="300"></label>
+    <label>Notes <input name="catatan" maxlength="300"></label>
+    <p class="muted mt-2 mb-0" id="pgHint" style="font-size:12px" hidden>Editing a repeating event changes the whole series.</p>
     <p id="pgErr" class="err" role="alert"></p>
     <div class="actions">
+      <button type="button" class="btn-custom btn-custom-danger btn-custom-sm me-auto" id="pgHapus" hidden>Delete</button>
+      <button type="button" class="btn-custom btn-custom-light btn-custom-sm" id="pgSelesai" hidden>Mark done</button>
+      <button type="button" class="btn-custom btn-custom-light btn-custom-sm" data-close>Cancel</button>
+      <button type="submit" class="btn-custom btn-custom-primary btn-custom-sm" id="pgSimpan">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgTask">
+  <form id="taskForm" method="dialog">
+    <h3 id="taskTitle">Add task</h3>
+    <label>Title <input name="judul" required maxlength="150"></label>
+    <div class="row g-2">
+      <div class="col-6"><label>Category <select name="kategori"><option value="Dana">Funds</option><option value="CSR">CSR</option><option value="Security">Security</option><option value="Lainnya">Other</option></select></label></div>
+      <div class="col-6"><label>Priority <select name="prioritas"><option value="LOW">Low</option><option value="MED" selected>Medium</option><option value="HIGH">High</option></select></label></div>
+    </div>
+    <div class="row g-2">
+      <div class="col-6"><label>Status <select name="kolom"><option value="TODO">To Do</option><option value="DOING">In Progress</option><option value="DONE">Done</option></select></label></div>
+      <div class="col-6"><label>Due date <input name="tenggat" type="date"></label></div>
+    </div>
+    <label>Notes <input name="catatan" maxlength="500"></label>
+    <p id="taskErr" class="err" role="alert"></p>
+    <div class="actions">
+      <button type="button" class="btn-custom btn-custom-light btn-custom-sm" data-close>Cancel</button>
+      <button type="submit" class="btn-custom btn-custom-primary btn-custom-sm" id="taskSimpan">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgPos">
+  <form id="posForm" method="dialog">
+    <h3 id="posTitle">Tambah pos</h3>
+    <label>Nama pos <input name="nama" required maxlength="60"></label>
+    <label>Jumlah orang di pos ini <input name="kuota" type="number" min="1" max="20" value="1" required></label>
+    <p id="posErr" class="err" role="alert"></p>
+    <div class="actions">
       <button type="button" class="btn-custom btn-custom-light btn-custom-sm" data-close>Batal</button>
-      <button type="submit" class="btn-custom btn-custom-primary btn-custom-sm" id="pgSimpan">Simpan</button>
+      <button type="submit" class="btn-custom btn-custom-primary btn-custom-sm" id="posSimpan">Simpan</button>
     </div>
   </form>
 </dialog>
@@ -243,5 +331,7 @@
 <script src="config.js"></script>
 <script src="app.js"></script>
 <script src="modul.js"></script>
+<script src="kalender.js"></script>
+<script src="task.js"></script>
 </body>
 </html>
