@@ -88,7 +88,7 @@ $("#btnLogout2").addEventListener("click", e => { e.preventDefault(); keluar(); 
 
 /* ---------- navigasi & sidebar ---------- */
 const loaders = {};
-const HALAMAN = ["dashboard", "personil", "jadwal", "pengingat"];
+const HALAMAN = ["dashboard", "personil", "jadwal", "posisi", "pengingat", "task"];
 function buka() {
   const h = location.hash.slice(1);
   const p = HALAMAN.includes(h) ? h : "dashboard";
